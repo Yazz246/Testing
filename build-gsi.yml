@@ -1,0 +1,61 @@
+name: Build LineageOS 20 GSI (Itel A70)
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "Varian GSI (cek README repo lineage_build_unified)"
+        default: "treble_arm64_bvN"   # arm64 + A/B + vanilla
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360   # batas maksimal runner gratis
+    steps:
+      - name: Maksimalkan ruang disk
+        uses: easimon/maximize-build-space@master
+        with:
+          root-reserve-mb: 4096
+          swap-size-mb: 8192
+          remove-dotnet: "true"
+          remove-android: "true"
+          remove-haskell: "true"
+          remove-codeql: "true"
+
+      - uses: actions/checkout@v4
+
+      - name: Install dependensi
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-core gnupg flex bison build-essential zip curl \
+            zlib1g-dev libc6-dev-i386 x11proto-core-dev libx11-dev lib32z1-dev \
+            libgl1-mesa-dev libxml2-utils xsltproc unzip fontconfig python3 \
+            openjdk-11-jdk ccache repo bc libssl-dev rsync
+
+      - name: Git config
+        run: |
+          git config --global user.name "github-actions"
+          git config --global user.email "actions@github.com"
+
+      - name: Clone build script
+        run: |
+          mkdir -p ~/lineage && cd ~/lineage
+          git clone https://github.com/AndyCGYan/lineage_build_unified -b lineage-20-light
+          git clone https://github.com/AndyCGYan/lineage_patches_unified -b lineage-20-light
+
+      - name: Build GSI
+        working-directory: /home/runner/lineage
+        env:
+          USE_CCACHE: 1
+        run: |
+          bash lineage_build_unified/buildbot_treble.sh ${{ github.event.inputs.variant }}
+
+      - name: Upload hasil
+        uses: actions/upload-artifact@v4
+        with:
+          name: lineage-20-gsi
+          path: |
+            /home/runner/lineage/**/system*.img
+            /home/runner/lineage/**/*.img.xz
+          if-no-files-found: warn
