@@ -13,15 +13,14 @@ jobs:
     runs-on: namespace-profile-yazz
     timeout-minutes: 360   # batas maksimal runner gratis
     steps:
-      - name: Maksimalkan ruang disk
-        uses: easimon/maximize-build-space@master
-        with:
-          root-reserve-mb: 4096
-          swap-size-mb: 8192
-          remove-dotnet: "true"
-          remove-android: "true"
-          remove-haskell: "true"
-          remove-codeql: "true"
+      - name: Bersihkan disk (tanpa LVM)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost \
+            /opt/microsoft /usr/share/swift /usr/local/share/powershell
+          sudo docker image prune -af || true
+          sudo apt-get clean
+          df -h
 
       - uses: actions/checkout@v4
 
@@ -59,3 +58,4 @@ jobs:
             /home/runner/lineage/**/system*.img
             /home/runner/lineage/**/*.img.xz
           if-no-files-found: warn
+          
